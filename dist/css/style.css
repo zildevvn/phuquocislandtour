@@ -19874,6 +19874,9 @@ body.page-template-port-template .book-car-section__form .nf-form-cont .nf-form-
   width: 100% !important;
 }
 
+body.page-template-category-tours-template .faqs-section {
+  background: #eee;
+}
 body.page-template-category-tours-template .famous-attractions-section {
   background: #F2F3F5;
   padding-top: 90px;

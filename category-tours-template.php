@@ -12,5 +12,6 @@ get_header();
     <?php get_template_part('template-parts/shared/map-section'); ?>
     <?php get_template_part('template-parts/category-tours/quick-facts-section'); ?>
     <?php get_template_part('template-parts/category-tours/best-time-section'); ?>
+    <?php get_template_part('template-parts/category-tours/faqs-section'); ?>
 </main>
 <?php get_footer(); ?>
