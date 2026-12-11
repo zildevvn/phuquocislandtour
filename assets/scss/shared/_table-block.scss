@@ -1,0 +1,353 @@
+figure.wp-block-table,
+div.wp-block-table,
+.wp-block-table {
+    width: 100%;
+    max-width: 100%;
+    margin: 28px 0;
+
+    @include media-breakpoint-down(md) {
+        margin: 20px 0;
+    }
+
+    &__scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 12px;
+        border: 1px solid #eaeaea;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        background: linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)),
+            linear-gradient(to left, #ffffff 30%, rgba(255, 255, 255, 0)) 100% 0,
+            radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)),
+            radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)) 100% 0;
+        background-repeat: no-repeat;
+        background-color: #ffffff;
+        background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+        background-attachment: local, local, scroll, scroll;
+
+        &:focus-visible {
+            outline: 2px solid $color-primary;
+            outline-offset: 2px;
+        }
+    }
+
+    // Fallback when table is not wrapped in .wp-block-table__scroll (e.g. raw div.wp-block-table)
+    &:not(:has(> .wp-block-table__scroll)) {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 12px;
+        border: 1px solid #eaeaea;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        background: linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)),
+            linear-gradient(to left, #ffffff 30%, rgba(255, 255, 255, 0)) 100% 0,
+            radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)),
+            radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0)) 100% 0;
+        background-repeat: no-repeat;
+        background-color: #ffffff;
+        background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+        background-attachment: local, local, scroll, scroll;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+        font-family: $font-primary;
+        font-size: 15px;
+        line-height: 1.6;
+        color: $color-text;
+        text-align: left;
+        background-color: transparent;
+
+        @include media-breakpoint-down(lg) {
+            font-size: 14px;
+            min-width: 560px;
+        }
+
+        @include media-breakpoint-down(sm) {
+            min-width: 500px;
+        }
+    }
+
+    th,
+    td {
+        padding: 14px 18px;
+        vertical-align: middle;
+        border: none;
+        border-bottom: 1px solid #eaeaea;
+        border-right: 1px dashed rgba(0, 0, 0, 0.06);
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: break-word;
+
+        &:last-child {
+            border-right: none;
+        }
+
+        @include media-breakpoint-down(md) {
+            padding: 12px 14px;
+            min-width: 120px;
+        }
+
+        &.has-text-align-left {
+            text-align: left;
+        }
+
+        &.has-text-align-center {
+            text-align: center;
+        }
+
+        &.has-text-align-right {
+            text-align: right;
+        }
+    }
+
+    thead {
+        background-color: $color-primary;
+
+        th {
+            background-color: $color-primary;
+            color: #ffffff;
+            font-family: $font-primary;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.01em;
+            padding: 15px 14px;
+            border-bottom: none;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+
+            &:last-child {
+                border-right: none;
+            }
+
+            @include media-breakpoint-down(md) {
+                padding: 12px 12px;
+                font-size: 14px;
+            }
+
+            a {
+                color: #ffffff;
+                text-decoration: underline;
+                text-underline-offset: 2px;
+            }
+        }
+    }
+
+    tbody {
+        tr {
+            transition: background-color 0.2s ease;
+
+            &:hover {
+                background-color: rgba($color-primary, 0.035);
+            }
+
+            &:last-child {
+
+                td,
+                th {
+                    border-bottom: none;
+                }
+            }
+        }
+
+        th {
+            font-weight: 600;
+            color: $color-text;
+            background-color: rgba($color-primary, 0.025);
+        }
+
+        td {
+            color: $color-body;
+
+            strong,
+            b {
+                color: $color-text;
+                font-weight: 600;
+            }
+
+            a {
+                color: $color-primary;
+                font-weight: 500;
+                text-decoration: underline;
+                text-underline-offset: 2px;
+
+                &:hover {
+                    color: $color-secondary;
+                }
+            }
+
+            ul,
+            ol {
+                margin: 0;
+                padding-left: 18px;
+
+                li:last-child {
+                    margin-bottom: 0;
+                }
+            }
+        }
+    }
+
+    tfoot {
+        background-color: rgba($color-primary, 0.04);
+        font-weight: 600;
+        color: $color-text;
+
+        td,
+        th {
+            border-top: 2px solid #eaeaea;
+            border-bottom: none;
+        }
+    }
+
+    &.is-style-stripes {
+        border-bottom: none;
+
+        table {
+            border: none;
+        }
+
+        tbody {
+            tr:nth-child(odd) {
+                background-color: rgba($color-primary, 0.03);
+
+                &:hover {
+                    background-color: rgba($color-primary, 0.06);
+                }
+            }
+        }
+    }
+
+    &.has-fixed-layout {
+        table {
+            table-layout: fixed;
+        }
+    }
+
+    @include media-breakpoint-down(sm) {
+        &__scroll,
+        &:not(:has(> .wp-block-table__scroll)) {
+            overflow-x: visible;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            background: transparent;
+        }
+
+        table {
+            display: block;
+            width: 100%;
+            min-width: 0;
+        }
+
+        // Keep thead accessible for screen readers & SEO (never display: none)
+        thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        tbody {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+
+            tr {
+                display: block;
+                background-color: #ffffff !important;
+                border: 1px solid #eaeaea;
+                border-radius: 12px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+                overflow: hidden;
+
+                &:hover {
+                    background-color: #ffffff !important;
+                }
+            }
+
+            td,
+            th {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+                width: 100%;
+                min-width: 0;
+                padding: 12px 16px;
+                border-right: none;
+                border-bottom: 1px solid #eaeaea;
+                text-align: right;
+
+                &:last-child {
+                    border-bottom: none;
+                }
+
+                // First cell acts as Card Header
+                &:first-child {
+                    justify-content: flex-start;
+                    text-align: left;
+                    background-color: rgba($color-primary, 0.06);
+                    color: $color-primary;
+                    font-weight: 700;
+                    font-size: 15px;
+
+                    &::before {
+                        display: none;
+                    }
+                }
+
+                &:not(:first-child)[data-label]::before {
+                    content: attr(data-label);
+                    font-weight: 600;
+                    color: $color-text;
+                    text-align: left;
+                    flex: 0 0 42%;
+                    max-width: 42%;
+                }
+
+                &:not(:first-child):not([data-label]) {
+                    justify-content: flex-start;
+                    text-align: left;
+                }
+            }
+        }
+
+        tfoot {
+            display: block;
+            margin-top: 14px;
+            border: 1px solid #eaeaea;
+            border-radius: 12px;
+            overflow: hidden;
+
+            tr,
+            td,
+            th {
+                display: block;
+                width: 100%;
+                min-width: 0;
+                text-align: left;
+                border-right: none;
+            }
+        }
+    }
+
+    figcaption,
+    .wp-element-caption {
+        display: block;
+        font-size: 15px;
+        font-weight: 500;
+        font-style: italic;
+        font-family: $font-second;
+        color: $color-primary;
+        text-align: center;
+        margin-top: 12px;
+        margin-bottom: 0;
+    }
+}

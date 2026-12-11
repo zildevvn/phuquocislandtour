@@ -1906,6 +1906,45 @@ import { CountUp } from 'countup.js';
         }
     };
 
+    const vmInitGa4EventTracking = () => {
+        const sendGa4 = (eventName, params = {}) => {
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', eventName, {
+                    page_path: window.location.pathname,
+                    ...params
+                });
+            }
+        };
+
+        // 1. WhatsApp clicks
+        $(document).on('click', 'a[href*="wa.me"], a[href*="whatsapp.com"], .vm-button--whatsapp', function () {
+            sendGa4('whatsapp_click', { link_url: $(this).attr('href') || '' });
+        });
+
+        // 2. Phone call clicks
+        $(document).on('click', 'a[href^="tel:"]', function () {
+            const raw = ($(this).attr('href') || '').replace('tel:', '');
+            sendGa4('phone_call_click', { phone_number: raw });
+        });
+
+        // 3. Primary CTA button clicks (excluding WhatsApp)
+        $(document).on('click', 'a.vm-button:not(.vm-button--whatsapp)', function () {
+            const label = $(this).text().trim().slice(0, 80);
+            sendGa4('cta_click', { button_text: label, link_url: $(this).attr('href') || '' });
+        });
+
+        // 4. Contact & Booking form submissions
+        $(document).on('submit', '.contact-form', function () {
+            sendGa4('contact_form_submit', { form_type: 'contact_page' });
+        });
+        $(document).on('nfFormSubmitResponse', function () {
+            sendGa4('contact_form_submit', { form_type: 'ninja_forms' });
+        });
+        $(document).on('submit', '#vm-checkout-form, .vm-checkout-form', function () {
+            sendGa4('booking_submit', { form_type: 'checkout' });
+        });
+    };
+
     $(document).ready(function () {
         vmHeroSliders()
         vmCounters()
@@ -1935,6 +1974,7 @@ import { CountUp } from 'countup.js';
         vmInitCustomTourModal()
         vmInitStarRating()
         vmTableOfContent()
+        vmInitGa4EventTracking()
         // vmLazyLoadVideos()
     });
 })(jQuery);

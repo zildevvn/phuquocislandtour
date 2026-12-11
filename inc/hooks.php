@@ -349,3 +349,98 @@ function override_kk_star_ratings_meta($value, $object_id, $meta_key, $single)
 	// Quan trọng: Trả về null để WordPress tiếp tục lấy dữ liệu từ DB cho các post meta khác
 	return null;
 }
+
+/**
+ * Enhance Gutenberg core/table block for SEO, accessibility, and responsive scrolling.
+ * - Adds scope="col" to <thead> <th> elements when missing.
+ * - Wraps <table> in a scrollable region with role="region", tabindex="0", and aria-label
+ *   so <figcaption> remains centered and stationary on mobile/tablet horizontal scroll.
+ */
+add_filter('render_block', 'vm_enhance_table_block_seo_and_responsive', 10, 2);
+function vm_enhance_table_block_seo_and_responsive($block_content, $block)
+{
+	if (is_admin() || empty($block['blockName']) || $block['blockName'] !== 'core/table') {
+		return $block_content;
+	}
+
+	if (strpos($block_content, '<table') === false) {
+		return $block_content;
+	}
+
+	// Collect header labels and add scope="col" to <th> elements inside <thead> if missing
+	$headers = [];
+	$block_content = preg_replace_callback(
+		'/(<thead\b[^>]*>)(.*?)(<\/thead>)/is',
+		function ($thead_matches) use (&$headers) {
+			$thead_inner = preg_replace_callback(
+				'/<th\b([^>]*)>(.*?)<\/th>/is',
+				function ($th_matches) use (&$headers) {
+					$attrs = $th_matches[1];
+					$inner = $th_matches[2];
+					$headers[] = trim(wp_strip_all_tags($inner));
+					if (stripos($attrs, 'scope=') === false) {
+						return '<th scope="col"' . $attrs . '>' . $inner . '</th>';
+					}
+					return $th_matches[0];
+				},
+				$thead_matches[2]
+			);
+			return $thead_matches[1] . $thead_inner . $thead_matches[3];
+		},
+		$block_content
+	);
+
+	// Add data-label attributes to <tbody> cells for zero-CLS mobile stacked cards
+	if (!empty($headers)) {
+		$block_content = preg_replace_callback(
+			'/(<tbody\b[^>]*>)(.*?)(<\/tbody>)/is',
+			function ($tbody_matches) use ($headers) {
+				$tbody_inner = preg_replace_callback(
+					'/(<tr\b[^>]*>)(.*?)(<\/tr>)/is',
+					function ($tr_matches) use ($headers) {
+						$col_index = 0;
+						$tr_inner = preg_replace_callback(
+							'/<(td|th)\b([^>]*)>/i',
+							function ($cell_matches) use ($headers, &$col_index) {
+								$tag = $cell_matches[1];
+								$attrs = $cell_matches[2];
+								$label = isset($headers[$col_index]) ? $headers[$col_index] : '';
+								$col_index++;
+
+								if ($label !== '' && stripos($attrs, 'data-label=') === false) {
+									return '<' . $tag . ' data-label="' . esc_attr($label) . '"' . $attrs . '>';
+								}
+								return $cell_matches[0];
+							},
+							$tr_matches[2]
+						);
+						return $tr_matches[1] . $tr_inner . $tr_matches[3];
+					},
+					$tbody_matches[2]
+				);
+				return $tbody_matches[1] . $tbody_inner . $tbody_matches[3];
+			},
+			$block_content
+		);
+	}
+
+	// Wrap <table> in .wp-block-table__scroll if not already wrapped
+	if (strpos($block_content, 'wp-block-table__scroll') === false) {
+		$aria_label = __('Data table', 'vm');
+		if (preg_match('/<figcaption\b[^>]*>(.*?)<\/figcaption>/is', $block_content, $caption_match)) {
+			$caption_text = trim(wp_strip_all_tags($caption_match[1]));
+			if ($caption_text !== '') {
+				$aria_label = $caption_text;
+			}
+		}
+
+		$block_content = preg_replace(
+			'/(<table\b[^>]*>.*?<\/table>)/is',
+			'<div class="wp-block-table__scroll" role="region" tabindex="0" aria-label="' . esc_attr($aria_label) . '">$1</div>',
+			$block_content,
+			1
+		);
+	}
+
+	return $block_content;
+}
