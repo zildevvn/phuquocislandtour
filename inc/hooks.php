@@ -226,6 +226,7 @@ function custom_google_reviews_shortcode($atts)
 // add_shortcode('google_badge', 'custom_google_reviews_shortcode');
 
 
+
 // 2. SHORTCODE TRIPADVISOR: [tripadvisor_badge]
 function custom_tripadvisor_reviews_shortcode($atts)
 {

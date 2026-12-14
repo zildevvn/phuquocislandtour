@@ -396,3 +396,210 @@ function vm_table_of_content_shortcode()
     return '<div id="vm-table-of-content"></div>';
 }
 add_shortcode('vm_table_of_content', 'vm_table_of_content_shortcode');
+
+/**
+ * Normalize an ACF Post Object field value (single or multiple, ID or WP_Post) into an array of post IDs.
+ */
+function vm_extract_acf_post_ids($value)
+{
+    if (empty($value)) {
+        return [];
+    }
+
+    $items = is_array($value) ? $value : [$value];
+    $ids = [];
+
+    foreach ($items as $item) {
+        if ($item instanceof WP_Post) {
+            $ids[] = (int) $item->ID;
+        } elseif (is_numeric($item)) {
+            $ids[] = (int) $item;
+        }
+    }
+
+    return array_values(array_unique(array_filter($ids)));
+}
+
+/**
+ * Normalize an ACF Taxonomy field value (single or multiple, ID or WP_Term) into a WP_Query tax_query array.
+ */
+function vm_extract_acf_tax_query($value, $fallback_taxonomy)
+{
+    if (empty($value)) {
+        return [];
+    }
+
+    $items = is_array($value) ? $value : [$value];
+    $grouped_terms = [];
+
+    foreach ($items as $item) {
+        if ($item instanceof WP_Term) {
+            $grouped_terms[$item->taxonomy][] = (int) $item->term_id;
+        } elseif (is_numeric($item)) {
+            $term = get_term((int) $item);
+            $taxonomy = ($term instanceof WP_Term) ? $term->taxonomy : $fallback_taxonomy;
+            $grouped_terms[$taxonomy][] = (int) $item;
+        }
+    }
+
+    if (empty($grouped_terms)) {
+        return [];
+    }
+
+    $tax_query = [];
+    foreach ($grouped_terms as $taxonomy => $term_ids) {
+        $tax_query[] = [
+            'taxonomy' => $taxonomy,
+            'field' => 'term_id',
+            'terms' => array_values(array_unique($term_ids)),
+        ];
+    }
+
+    if (count($tax_query) > 1) {
+        $tax_query['relation'] = 'OR';
+    }
+
+    return $tax_query;
+}
+
+/**
+ * Shortcode: [vm_recommended title="Recommended For You" limit="6" columns="2"]
+ * Reads ACF fields on the current post:
+ * - select_post_type (Select: post | tours)
+ * - category_post / category_tour (Taxonomy)
+ * - custom_posts / custom_tours (Post Object)
+ */
+function vm_recommended_shortcode($atts)
+{
+    if (!function_exists('get_field')) {
+        return '';
+    }
+
+    $current_id = get_the_ID() ?: get_queried_object_id();
+    if (!$current_id) {
+        return '';
+    }
+
+    $raw_post_type = get_field('select_post_type', $current_id);
+    if (is_array($raw_post_type)) {
+        $raw_post_type = $raw_post_type['value'] ?? ($raw_post_type['label'] ?? reset($raw_post_type));
+    }
+    $normalized_type = is_string($raw_post_type) ? strtolower(trim($raw_post_type)) : '';
+
+    if (empty($normalized_type) || in_array($normalized_type, ['- select -', 'select', 'none'], true)) {
+        return '';
+    }
+
+    $type_map = [
+        'post' => 'post',
+        'posts' => 'post',
+        'tour' => 'tours',
+        'tours' => 'tours',
+    ];
+
+    echo "<pre>";
+    echo print_r($type_map);
+    echo "</pre>";
+
+
+    if (!isset($type_map[$normalized_type])) {
+        return '';
+    }
+
+    $target_post_type = $type_map[$normalized_type];
+
+    $atts = shortcode_atts([
+        'title' => 'Recommended For You',
+        'limit' => 6,
+        'columns' => 2,
+    ], $atts, 'vm_recommended');
+
+    $limit = max(1, (int) $atts['limit']);
+    $columns = in_array((int) $atts['columns'], [2, 3, 4], true) ? (int) $atts['columns'] : 2;
+    $title = trim((string) $atts['title']);
+
+    $custom_field_name = ($target_post_type === 'tours') ? 'custom_tours' : 'custom_posts';
+    $category_field_name = ($target_post_type === 'tours') ? 'category_tour' : 'category_post';
+    $fallback_taxonomy = ($target_post_type === 'tours') ? 'tour_cats' : 'category';
+
+    $custom_ids = vm_extract_acf_post_ids(get_field($custom_field_name, $current_id));
+    $custom_ids = array_values(array_diff($custom_ids, [$current_id]));
+
+    $query_args = [
+        'post_type' => $target_post_type,
+        'post_status' => 'publish',
+        'ignore_sticky_posts' => true,
+    ];
+
+    echo "<pre>";
+    echo print_r($query_args);
+    echo "</pre>";
+
+    if (!empty($custom_ids)) {
+        $query_args['post_type'] = 'any';
+        $query_args['post__in'] = $custom_ids;
+        $query_args['orderby'] = 'post__in';
+        $query_args['posts_per_page'] = count($custom_ids);
+    } else {
+        $query_args['posts_per_page'] = $limit;
+        $query_args['post__not_in'] = [$current_id];
+
+        $tax_query = vm_extract_acf_tax_query(get_field($category_field_name, $current_id), $fallback_taxonomy);
+        if (!empty($tax_query)) {
+            $query_args['tax_query'] = $tax_query;
+        }
+    }
+
+    $recommended_query = new WP_Query($query_args);
+    if (!$recommended_query->have_posts()) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <section class="vm-recommended-section" data-columns="<?= esc_attr($columns); ?>">
+        <div class="vm-recommended-section__header">
+            <?php if ($title !== ''): ?>
+                <h2 class="vm-recommended-section__title"><?= esc_html($title); ?></h2>
+            <?php endif; ?>
+
+            <div class="vm-recommended-section__nav">
+                <button type="button" class="vm-recommended-nav-btn vm-recommended-prev" aria-label="Previous slide">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <button type="button" class="vm-recommended-nav-btn vm-recommended-next" aria-label="Next slide">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="swiper vm-recommended-swiper">
+            <div class="swiper-wrapper">
+                <?php while ($recommended_query->have_posts()):
+                    $recommended_query->the_post(); ?>
+                    <div class="swiper-slide">
+                        <?php
+                        if (get_post_type() === 'tours') {
+                            vm_item_tour();
+                        } else {
+                            vm_post_item();
+                        }
+                        ?>
+                    </div>
+                <?php endwhile; ?>
+            </div>
+            <div class="swiper-pagination vm-recommended-pagination"></div>
+        </div>
+    </section>
+    <?php
+    wp_reset_postdata();
+
+    return ob_get_clean();
+}
+add_shortcode('vm_recommended', 'vm_recommended_shortcode');

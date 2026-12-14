@@ -214,8 +214,8 @@ if (!function_exists('vm_calculate_tour_price')) {
 				$available_pax = [];
 				foreach ($price_private as $p_key => $p_val) {
 					if (is_array($p_val)) {
-						$num = isset($p_val['pax']) ? intval($p_val['pax']) : 
-							   (isset($p_val['guests']) ? intval($p_val['guests']) : 0);
+						$num = isset($p_val['pax']) ? intval($p_val['pax']) :
+							(isset($p_val['guests']) ? intval($p_val['guests']) : 0);
 						$price = isset($p_val['price']) ? $p_val['price'] : '';
 						if ($num > 0 && $price !== '') {
 							$available_pax[$num] = $price;
@@ -243,7 +243,7 @@ if (!function_exists('vm_calculate_tour_price')) {
 				}
 			}
 			$adult_price = floatval(str_replace(['₫', '$', ',', ' '], '', $private_price_val));
-			$child_price = $adult_price * 0.75; 
+			$child_price = $adult_price * 0.75;
 		}
 
 		$is_price_available = ($adult_price !== 0.0);
@@ -308,3 +308,5 @@ if (!function_exists('vm_get_post_views')) {
 		return (int) $count;
 	}
 }
+
+
