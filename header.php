@@ -35,7 +35,12 @@
         gtag('config', 'G-45WEF1FBMT');
     </script>
 
-
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WWPB375B"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+    </script>
 
     <!-- Yandex.Metrika counter -->
     <script type="text/javascript">
