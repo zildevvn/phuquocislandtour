@@ -463,143 +463,369 @@ function vm_extract_acf_tax_query($value, $fallback_taxonomy)
 }
 
 /**
- * Shortcode: [vm_recommended title="Recommended For You" limit="6" columns="2"]
- * Reads ACF fields on the current post:
- * - select_post_type (Select: post | tours)
- * - category_post / category_tour (Taxonomy)
- * - custom_posts / custom_tours (Post Object)
+ * Inline SVG icons for the [vm_recommended] shortcode.
+ *
+ * @param string $name Icon identifier.
+ * @return string
  */
-function vm_recommended_shortcode($atts)
+function vm_recommended_svg($name)
+{
+    switch ($name) {
+        case 'award':
+            return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
+        case 'star':
+            return '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+        case 'arrow-right':
+            return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+        case 'calendar':
+            return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>';
+        case 'whatsapp':
+            return '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.641-3.109-1.344-5.141-4.484-5.297-4.688-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.531-.156.188-.328.422-.469.563-.156.156-.328.328-.141.656.188.328.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.625 1.609.328.156.516.141.703-.078.188-.219.813-.938 1.031-1.266.219-.328.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.375.078.141.078.813-.172 1.516z"/></svg>';
+        default:
+            return '';
+    }
+}
+
+/**
+ * Shortcode: [vm_recommended]
+ * Reads ACF fields on the current post (`*_recommended_ss`).
+ */
+function vm_recommended_shortcode()
 {
     if (!function_exists('get_field')) {
         return '';
     }
 
-    $current_id = get_the_ID() ?: get_queried_object_id();
-    if (!$current_id) {
-        return '';
+    $heading = get_field('heading_recommended_ss');
+    $desc = get_field('desc_recommended_ss');
+    $img = get_field('img_recommended_ss');
+    $post_type = get_field('post_type_recommended_ss');
+    $posts_per_page = get_field('posts_per_page_recommended_ss');
+    if ($posts_per_page === null || $posts_per_page === '') {
+        $posts_per_page = get_field('posts_per_page_secommended_ss');
     }
+    $cate_post = get_field('categories_recommended_ss');
+    $cate_tour = get_field('cate_tour_recommended_ss');
+    $locations_tour = get_field('locations_tour_recommended_ss');
+    $post_custom = get_field('custom_posts_recommended_ss');
+    $tours_custom = get_field('custom_tours_recommended_ss');
 
-    $raw_post_type = get_field('select_post_type', $current_id);
-    if (is_array($raw_post_type)) {
-        $raw_post_type = $raw_post_type['value'] ?? ($raw_post_type['label'] ?? reset($raw_post_type));
+    $img_url = is_array($img) ? (string) ($img['url'] ?? '') : (string) $img;
+    $img_alt = is_array($img) && !empty($img['alt']) ? (string) $img['alt'] : (string) ($heading ?: 'Recommended Tour');
+    $has_img = trim($img_url) !== '';
+
+    // Normalize post type ('posts' from ACF -> 'post' in WP_Query).
+    if (is_array($post_type)) {
+        $post_type = $post_type['value'] ?? ($post_type['label'] ?? reset($post_type));
     }
-    $normalized_type = is_string($raw_post_type) ? strtolower(trim($raw_post_type)) : '';
-
-    if (empty($normalized_type) || in_array($normalized_type, ['- select -', 'select', 'none'], true)) {
-        return '';
+    $raw_pt = is_string($post_type) ? trim(strtolower($post_type)) : '';
+    if ($raw_pt === 'posts') {
+        $raw_pt = 'post';
+    } elseif ($raw_pt === 'tour') {
+        $raw_pt = 'tours';
     }
+    $allowed_pts = ['post', 'tours'];
+    $wp_post_type = in_array($raw_pt, $allowed_pts, true) ? $raw_pt : '';
 
-    $type_map = [
-        'post' => 'post',
-        'posts' => 'post',
-        'tour' => 'tours',
-        'tours' => 'tours',
-    ];
+    $recommended_items = [];
+    if ($wp_post_type !== '') {
+        $custom_raw = ($wp_post_type === 'tours') ? $tours_custom : $post_custom;
+        $custom_ids = [];
+        if (!empty($custom_raw)) {
+            $custom_items = is_array($custom_raw) ? $custom_raw : [$custom_raw];
+            $custom_ids = array_values(array_unique(array_filter(array_map(static function ($item) {
+                return is_object($item) && isset($item->ID) ? (int) $item->ID : (int) $item;
+            }, $custom_items))));
+        }
 
-    echo "<pre>";
-    echo print_r($type_map);
-    echo "</pre>";
+        $query_args = [
+            'post_type' => $wp_post_type,
+            'post_status' => 'publish',
+            'ignore_sticky_posts' => true,
+            'no_found_rows' => true,
+        ];
 
+        if (!empty($custom_ids)) {
+            $query_args['post__in'] = $custom_ids;
+            $query_args['orderby'] = 'post__in';
+            $query_args['posts_per_page'] = count($custom_ids);
+        } else {
+            $limit = is_numeric($posts_per_page) ? (int) $posts_per_page : 1;
+            if ($limit === 0) {
+                $limit = 1;
+            }
+            $query_args['posts_per_page'] = $limit;
 
-    if (!isset($type_map[$normalized_type])) {
-        return '';
-    }
+            $tax_query = [];
+            if ($wp_post_type === 'post' && !empty($cate_post)) {
+                $tax_query[] = [
+                    'taxonomy' => 'category',
+                    'field' => 'term_id',
+                    'terms' => array_filter(array_map('intval', (array) $cate_post)),
+                ];
+            } elseif ($wp_post_type === 'tours') {
+                if (!empty($cate_tour)) {
+                    $tax_query[] = [
+                        'taxonomy' => 'tour_cats',
+                        'field' => 'term_id',
+                        'terms' => array_filter(array_map('intval', (array) $cate_tour)),
+                    ];
+                }
+                if (!empty($locations_tour)) {
+                    $tax_query[] = [
+                        'taxonomy' => 'tour_locations',
+                        'field' => 'term_id',
+                        'terms' => array_filter(array_map('intval', (array) $locations_tour)),
+                    ];
+                }
+            }
 
-    $target_post_type = $type_map[$normalized_type];
+            if (!empty($tax_query)) {
+                if (count($tax_query) > 1) {
+                    $tax_query['relation'] = 'AND';
+                }
+                $query_args['tax_query'] = $tax_query;
+            }
+        }
 
-    $atts = shortcode_atts([
-        'title' => 'Recommended For You',
-        'limit' => 6,
-        'columns' => 2,
-    ], $atts, 'vm_recommended');
+        $rec_query = new WP_Query($query_args);
+        if ($rec_query->have_posts()) {
+            $resolve_tax_labels = static function ($pid, $taxonomy, $selected_ids) {
+                $terms = get_the_terms($pid, $taxonomy);
+                if (empty($terms) || is_wp_error($terms)) {
+                    return [];
+                }
+                $selected_ids = array_filter(array_map('intval', (array) $selected_ids));
+                if (!empty($selected_ids)) {
+                    $matched = [];
+                    foreach ($terms as $t) {
+                        if (in_array((int) $t->term_id, $selected_ids, true)) {
+                            $matched[] = $t->name;
+                        }
+                    }
+                    if (!empty($matched)) {
+                        return $matched;
+                    }
+                }
+                return [$terms[0]->name];
+            };
 
-    $limit = max(1, (int) $atts['limit']);
-    $columns = in_array((int) $atts['columns'], [2, 3, 4], true) ? (int) $atts['columns'] : 2;
-    $title = trim((string) $atts['title']);
+            while ($rec_query->have_posts()) {
+                $rec_query->the_post();
+                $pid = get_the_ID();
+                $meta_parts = [];
 
-    $custom_field_name = ($target_post_type === 'tours') ? 'custom_tours' : 'custom_posts';
-    $category_field_name = ($target_post_type === 'tours') ? 'category_tour' : 'category_post';
-    $fallback_taxonomy = ($target_post_type === 'tours') ? 'tour_cats' : 'category';
+                if ($wp_post_type === 'tours') {
+                    $meta_parts = array_merge(
+                        $meta_parts,
+                        $resolve_tax_labels($pid, 'tour_cats', $cate_tour),
+                        $resolve_tax_labels($pid, 'tour_locations', $locations_tour)
+                    );
+                    $time_val = trim((string) get_field('time_tour', $pid));
+                    if ($time_val !== '') {
+                        $meta_parts[] = $time_val;
+                    }
+                    $price_val = get_field('price_tour', $pid);
+                    if (!empty($price_val) && is_numeric($price_val) && (float) $price_val > 0) {
+                        $meta_parts[] = __('From', 'vm') . ' ₫' . number_format((float) $price_val, 0, '.', ',');
+                    }
+                } else {
+                    $meta_parts = array_merge(
+                        $meta_parts,
+                        $resolve_tax_labels($pid, 'category', $cate_post)
+                    );
+                }
 
-    $custom_ids = vm_extract_acf_post_ids(get_field($custom_field_name, $current_id));
-    $custom_ids = array_values(array_diff($custom_ids, [$current_id]));
+                $meta_parts = array_values(array_unique(array_filter($meta_parts)));
 
-    $query_args = [
-        'post_type' => $target_post_type,
-        'post_status' => 'publish',
-        'ignore_sticky_posts' => true,
-    ];
+                if (empty($meta_parts)) {
+                    $excerpt = wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($pid)), 14, '...');
+                    if ($excerpt !== '') {
+                        $meta_parts[] = $excerpt;
+                    }
+                }
 
-    echo "<pre>";
-    echo print_r($query_args);
-    echo "</pre>";
-
-    if (!empty($custom_ids)) {
-        $query_args['post_type'] = 'any';
-        $query_args['post__in'] = $custom_ids;
-        $query_args['orderby'] = 'post__in';
-        $query_args['posts_per_page'] = count($custom_ids);
-    } else {
-        $query_args['posts_per_page'] = $limit;
-        $query_args['post__not_in'] = [$current_id];
-
-        $tax_query = vm_extract_acf_tax_query(get_field($category_field_name, $current_id), $fallback_taxonomy);
-        if (!empty($tax_query)) {
-            $query_args['tax_query'] = $tax_query;
+                $recommended_items[] = [
+                    'title' => get_the_title($pid),
+                    'url' => get_permalink($pid),
+                    'meta' => implode(' • ', $meta_parts),
+                ];
+            }
+            wp_reset_postdata();
         }
     }
 
-    $recommended_query = new WP_Query($query_args);
-    if (!$recommended_query->have_posts()) {
-        return '';
+    // Build dynamic WhatsApp URL from ACF Options (`whatsapp` fallback `phone`).
+    $raw_wa = trim((string) get_field('whatsapp', 'option'));
+    if ($raw_wa === '') {
+        $raw_wa = trim((string) get_field('phone', 'option'));
     }
+    $clean_digits = preg_replace('/\D/', '', $raw_wa);
+    if ($clean_digits !== '' && strpos($clean_digits, '0') === 0) {
+        $clean_digits = '84' . substr($clean_digits, 1);
+    }
+    $whatsapp_url = 'https://wa.me/' . ($clean_digits !== '' ? $clean_digits : '84705243243');
 
     ob_start();
     ?>
-    <section class="vm-recommended-section" data-columns="<?= esc_attr($columns); ?>">
-        <div class="vm-recommended-section__header">
-            <?php if ($title !== ''): ?>
-                <h2 class="vm-recommended-section__title"><?= esc_html($title); ?></h2>
+    <aside class="vm-recommended-ss<?php echo $has_img ? '' : ' vm-recommended-ss--no-media'; ?>"
+        aria-label="<?php echo esc_attr($heading ?: 'Recommended Tour'); ?>">
+        <?php if ($has_img): ?>
+            <div class="vm-recommended-ss__media">
+                <img src="<?php echo esc_url($img_url); ?>" alt="<?php echo esc_attr($img_alt); ?>" loading="lazy" />
+                <span class="vm-recommended-ss__top-badge">
+                    <span aria-hidden="true">
+                        <?php echo vm_recommended_svg('award'); ?>
+                    </span>
+                    <span>Top Rated</span>
+                </span>
+            </div>
+        <?php endif; ?>
+
+        <div class="vm-recommended-ss__body">
+            <div class="vm-recommended-ss__meta">
+                <span class="vm-recommended-ss__tag">RECOMMENDED TOUR</span>
+                <span class="vm-recommended-ss__rating">
+                    <span aria-hidden="true">
+                        <?php echo vm_recommended_svg('star'); ?>
+                    </span>
+                    <span>4.9/5 (over 2,700 TripAdvisor Reviews)</span>
+                </span>
+            </div>
+
+            <?php if (!empty($heading)): ?>
+                <h3 class="vm-recommended-ss__title h4">
+                    <?php echo esc_html($heading); ?>
+                </h3>
             <?php endif; ?>
 
-            <div class="vm-recommended-section__nav">
-                <button type="button" class="vm-recommended-nav-btn vm-recommended-prev" aria-label="Previous slide">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </button>
-                <button type="button" class="vm-recommended-nav-btn vm-recommended-next" aria-label="Next slide">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
-                </button>
-            </div>
-        </div>
+            <?php if (!empty($desc)): ?>
+                <p class="vm-recommended-ss__desc">
+                    <?php echo nl2br(esc_html($desc)); ?>
+                </p>
+            <?php endif; ?>
 
-        <div class="swiper vm-recommended-swiper">
-            <div class="swiper-wrapper">
-                <?php while ($recommended_query->have_posts()):
-                    $recommended_query->the_post(); ?>
-                    <div class="swiper-slide">
-                        <?php
-                        if (get_post_type() === 'tours') {
-                            vm_item_tour();
-                        } else {
-                            vm_post_item();
-                        }
-                        ?>
-                    </div>
-                <?php endwhile; ?>
+            <?php if (!empty($recommended_items)): ?>
+                <div class="vm-recommended-ss__cards">
+                    <?php foreach ($recommended_items as $rec_item): ?>
+                        <a href="<?php echo esc_url($rec_item['url']); ?>" class="vm-recommended-ss__card-link">
+                            <div class="vm-recommended-ss__card-info">
+                                <strong class="vm-recommended-ss__card-title">
+                                    <?php echo esc_html($rec_item['title']); ?>
+                                </strong>
+                                <?php if (!empty($rec_item['meta'])): ?>
+                                    <span class="vm-recommended-ss__card-meta">
+                                        <?php echo esc_html($rec_item['meta']); ?>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                            <span class="vm-recommended-ss__card-arrow" aria-hidden="true">
+                                <?php echo vm_recommended_svg('arrow-right'); ?>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="vm-recommended-ss__actions">
+                <button type="button" class="vm-button vm-recommended-ss__btn vm-recommended-ss__btn--primary"
+                    data-vm-modal-open="vm-recommended-booking-modal">
+                    <span class="vm-recommended-ss__btn-icon" aria-hidden="true">
+                        <?php echo vm_recommended_svg('calendar'); ?>
+                    </span>
+                    <span><?php esc_html_e('Book Now', 'vm'); ?></span>
+                </button>
+
+                <a href="<?php echo esc_url($whatsapp_url); ?>" class="vm-button vm-recommended-ss__btn vm-recommended-ss__btn--whatsapp"
+                    target="_blank" rel="noopener noreferrer">
+                    <span class="vm-recommended-ss__btn-icon" aria-hidden="true">
+                        <?php echo vm_recommended_svg('whatsapp'); ?>
+                    </span>
+                    <span>Chat on WhatsApp</span>
+                </a>
             </div>
-            <div class="swiper-pagination vm-recommended-pagination"></div>
         </div>
-    </section>
+    </aside>
     <?php
-    wp_reset_postdata();
+    if (function_exists('vm_register_booking_modal')) {
+        vm_register_booking_modal('vm-recommended-booking-modal', __('Book Now', 'vm'), 1);
+    }
 
-    return ob_get_clean();
+    return trim((string) ob_get_clean());
 }
 add_shortcode('vm_recommended', 'vm_recommended_shortcode');
+
+/**
+ * Registry for booking modals rendered once in wp_footer.
+ *
+ * @param array|null $register Optional modal registration payload.
+ * @return array
+ */
+function vm_booking_modal_registry($register = null)
+{
+    static $modals = [];
+    if (is_array($register) && !empty($register['id'])) {
+        $modals[$register['id']] = $register;
+    }
+    return $modals;
+}
+
+/**
+ * Register a booking modal from any template part or shortcode.
+ *
+ * @param string $modal_id Unique modal DOM ID.
+ * @param string $title    Modal heading text.
+ * @param int    $gf_id    Fallback Gravity Forms ID.
+ * @return void
+ */
+function vm_register_booking_modal($modal_id, $title, $gf_id = 1)
+{
+    vm_booking_modal_registry([
+        'id' => sanitize_key($modal_id),
+        'title' => (string) $title,
+        'gf_id' => absint($gf_id),
+    ]);
+}
+
+/**
+ * Render all registered booking modals once at the end of <body>.
+ *
+ * @return void
+ */
+function vm_render_registered_booking_modals()
+{
+    $modals = vm_booking_modal_registry();
+    if (empty($modals)) {
+        return;
+    }
+
+    $form_booking_option = function_exists('get_field') ? trim((string) get_field('form_booking', 'option')) : '';
+
+    foreach ($modals as $modal) {
+        $modal_id = $modal['id'];
+        $title = $modal['title'];
+        $gf_id = $modal['gf_id'] ?: 1;
+        $form_shortcode = $form_booking_option !== ''
+            ? $form_booking_option
+            : sprintf('[gravityform id="%d" title="false" description="false" ajax="true"]', $gf_id);
+        ?>
+        <div id="<?= esc_attr($modal_id); ?>" class="vm-booking-modal" role="dialog" aria-modal="true"
+            aria-labelledby="<?= esc_attr($modal_id); ?>-title" aria-hidden="true" hidden>
+            <div class="vm-booking-modal__backdrop" data-vm-modal-close></div>
+            <div class="vm-booking-modal__dialog">
+                <div class="vm-booking-modal__header">
+                    <h3 id="<?= esc_attr($modal_id); ?>-title" class="vm-booking-modal__title">
+                        <?= esc_html($title); ?>
+                    </h3>
+                    <button type="button" id="<?= esc_attr($modal_id); ?>-close" class="vm-booking-modal__close"
+                        aria-label="<?php esc_attr_e('Close modal', 'vm'); ?>" data-vm-modal-close>&times;</button>
+                </div>
+                <div class="vm-booking-modal__body">
+                    <?= do_shortcode($form_shortcode); ?>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+}
+add_action('wp_footer', 'vm_render_registered_booking_modals', 20);
