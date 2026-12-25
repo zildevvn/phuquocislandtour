@@ -775,15 +775,15 @@ function vm_booking_modal_registry($register = null)
  *
  * @param string $modal_id Unique modal DOM ID.
  * @param string $title    Modal heading text.
- * @param int    $gf_id    Fallback Gravity Forms ID.
+ * @param int    $nf_id    Fallback Ninja Forms ID.
  * @return void
  */
-function vm_register_booking_modal($modal_id, $title, $gf_id = 1)
+function vm_register_booking_modal($modal_id, $title, $nf_id = 1)
 {
     vm_booking_modal_registry([
         'id' => sanitize_key($modal_id),
         'title' => (string) $title,
-        'gf_id' => absint($gf_id),
+        'nf_id' => absint($nf_id),
     ]);
 }
 
@@ -799,15 +799,15 @@ function vm_render_registered_booking_modals()
         return;
     }
 
-    $form_booking_option = function_exists('get_field') ? trim((string) get_field('form_booking', 'option')) : '';
+    $form_support_blog = function_exists('get_field') ? trim((string) get_field('form_support_blog', 'option')) : '';
 
     foreach ($modals as $modal) {
         $modal_id = $modal['id'];
         $title = $modal['title'];
-        $gf_id = $modal['gf_id'] ?: 1;
-        $form_shortcode = $form_booking_option !== ''
-            ? $form_booking_option
-            : sprintf('[gravityform id="%d" title="false" description="false" ajax="true"]', $gf_id);
+        $nf_id = !empty($modal['nf_id']) ? (int) $modal['nf_id'] : 1;
+        $form_shortcode = $form_support_blog !== ''
+            ? $form_support_blog
+            : sprintf('[ninja_form id=%d]', $nf_id);
         ?>
         <div id="<?= esc_attr($modal_id); ?>" class="vm-booking-modal" role="dialog" aria-modal="true"
             aria-labelledby="<?= esc_attr($modal_id); ?>-title" aria-hidden="true" hidden>

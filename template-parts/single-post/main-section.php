@@ -65,6 +65,13 @@ $form = get_field('form_support_blog', 'option');
                 ?>
             </div>
             <div class="main-section-right sidebar">
+                <?php if (!empty($form)): ?>
+                    <div class="sidebar-widget widget-form-support">
+                        <h3 class="widget-title">Request A Free Quote</h3>
+                        <?php echo do_shortcode($form); ?>
+                    </div>
+                <?php endif; ?>
+
                 <div class="sidebar-widget widget-search">
                     <h3 class="widget-title">Search</h3>
                     <form role="search" method="get" class="search-form" action="<?php echo esc_url(home_url('/')); ?>">
@@ -134,13 +141,6 @@ $form = get_field('form_support_blog', 'option');
                         <?php endif; ?>
                     </div>
                 </div>
-
-                <?php if (!empty($form)): ?>
-                    <div class="sidebar-widget widget-form-support">
-                        <h3 class="widget-title">Request A Free Quote</h3>
-                        <?php echo do_shortcode($form); ?>
-                    </div>
-                <?php endif; ?>
             </div>
         </div>
     </div>
